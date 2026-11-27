@@ -22,7 +22,7 @@ def _to_array(landmarks):
 
 
 def extract_video(video_path, landmarker):
-    """One video file -> (vectors [T, 153], hands_present [T] bool)."""
+    """One video file -> (vectors [T, 153], hands_present [T, 2] bool [left, right])."""
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise ValueError(f"could not open video: {video_path}")
@@ -46,7 +46,7 @@ def extract_video(video_path, landmarker):
         right = _to_array(result.right_hand_landmarks)
         pose = _to_array(result.pose_landmarks)
         vectors.append(build_vector(left, right, pose, state))
-        hands_present.append(left is not None or right is not None)
+        hands_present.append([left is not None, right is not None])
         idx += 1
     cap.release()
     if not vectors:
@@ -80,22 +80,22 @@ def main():
     parser.add_argument("--output-dir", type=str, help="folder to write .npy files into")
     args = parser.parse_args()
 
-    landmarker = _make_landmarker()
-    if args.video:
-        if not args.out:
-            raise ValueError("--out is needed with --video")
-        vectors, hands = extract_video(args.video, landmarker)
-        _save(args.out, vectors, hands)
-    elif args.input_dir:
-        if not args.output_dir:
-            raise ValueError("--output-dir is needed with --input-dir")
-        videos = sorted(Path(args.input_dir).rglob("*.mp4"))
-        print(f"found {len(videos)} videos")
-        for video in videos:
-            rel = video.relative_to(args.input_dir).with_suffix(".npy")
-            _save(Path(args.output_dir) / rel, *extract_video(video, landmarker))
-    else:
-        parser.error("give --video + --out, or --input-dir + --output-dir")
+    with _make_landmarker() as landmarker:
+        if args.video:
+            if not args.out:
+                raise ValueError("--out is needed with --video")
+            vectors, hands = extract_video(args.video, landmarker)
+            _save(args.out, vectors, hands)
+        elif args.input_dir:
+            if not args.output_dir:
+                raise ValueError("--output-dir is needed with --input-dir")
+            videos = sorted(Path(args.input_dir).rglob("*.mp4"))
+            print(f"found {len(videos)} videos")
+            for video in videos:
+                rel = video.relative_to(args.input_dir).with_suffix(".npy")
+                _save(Path(args.output_dir) / rel, *extract_video(video, landmarker))
+        else:
+            parser.error("give --video + --out, or --input-dir + --output-dir")
 
 
 if __name__ == "__main__":

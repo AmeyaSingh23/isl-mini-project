@@ -23,6 +23,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset
 
+from features import VECTOR_LEN
 from model import ISLGRUCTC
 
 
@@ -70,7 +71,7 @@ def collate_fn(batch):
     """Pad variable-length clips in a batch to the longest T."""
     max_len = max(arr.shape[0] for arr, _ in batch)
     batch_size = len(batch)
-    padded = np.zeros((batch_size, max_len, 153), dtype=np.float32)
+    padded = np.zeros((batch_size, max_len, VECTOR_LEN), dtype=np.float32)
     targets = []
     input_lengths = []
     target_lengths = []
@@ -148,10 +149,23 @@ def main():
     print(f"glosses: {len(vocab)}  {sorted(vocab)}")
 
     items = collect_files(args.data_dir, vocab)
-    random.shuffle(items)
-    n_val = max(1, int(len(items) * args.val_split))
-    val_items = items[:n_val]
-    train_items = items[n_val:]
+    # Stratified split: each gloss gets its own val share, so no gloss
+    # ends up with 0 samples in val (or train) by bad luck.
+    from collections import defaultdict
+    by_label = defaultdict(list)
+    for item in items:
+        by_label[item[1][0]].append(item)
+    train_items, val_items = [], []
+    for group in by_label.values():
+        random.shuffle(group)
+        if len(group) > 1:
+            n_val_g = max(1, int(len(group) * args.val_split))
+            val_items.extend(group[:n_val_g])
+            train_items.extend(group[n_val_g:])
+        else:
+            train_items.extend(group)
+    random.shuffle(train_items)
+    random.shuffle(val_items)
     print(f"train clips: {len(train_items)}  val clips: {len(val_items)}")
 
     train_loader = DataLoader(

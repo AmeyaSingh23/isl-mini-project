@@ -73,7 +73,8 @@ def main():
             ok, frame = cap.read()
             if not ok:
                 break
-            frame = cv2.flip(frame, 1)
+            # Detect on the original frame, so left/right match training videos.
+            # Flip only for display, after drawing, for mirror view.
             t0 = time.perf_counter()
 
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -93,11 +94,12 @@ def main():
             ms = (time.perf_counter() - t0) * 1000
             times.append(ms)
             fps = 1000.0 / ms if ms > 0 else 0.0
-            cv2.putText(frame, f"{fps:.1f} FPS  {ms:.1f} ms", (10, 30),
+            display = cv2.flip(frame, 1)
+            cv2.putText(display, f"{fps:.1f} FPS  {ms:.1f} ms", (10, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-            cv2.putText(frame, "press q to quit", (10, 60),
+            cv2.putText(display, "press q to quit", (10, 60),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-            cv2.imshow("ISL demo - q to quit", frame)
+            cv2.imshow("ISL demo - q to quit", display)
 
             if args.record:
                 recorded.append(vec)
