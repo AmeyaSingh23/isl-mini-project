@@ -89,7 +89,10 @@ def main():
         elif args.input_dir:
             if not args.output_dir:
                 raise ValueError("--output-dir is needed with --input-dir")
-            videos = sorted(Path(args.input_dir).rglob("*.mp4"))
+            videos = sorted(
+                [p for p in Path(args.input_dir).rglob("*")
+                 if p.is_file() and p.suffix.lower() in {".mp4", ".mov"}]
+            )
             print(f"found {len(videos)} videos")
             for video in videos:
                 rel = video.relative_to(args.input_dir).with_suffix(".npy")
