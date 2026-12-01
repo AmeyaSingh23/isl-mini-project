@@ -2,4 +2,10 @@
 __pycache__/
 *.pyc
 *.npy
+!confusion_matrix.npy
 *.pt
+!best_cls.pt
+*.task
+*.mp4
+.vscode/
+.DS_Store

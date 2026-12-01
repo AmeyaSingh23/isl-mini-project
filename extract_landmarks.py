@@ -9,6 +9,10 @@ from features import build_vector, VECTOR_LEN
 
 MODEL_PATH = "holistic_landmarker.task"
 
+# Monotonic timestamp counter, shared across videos.
+# VIDEO mode needs timestamps to always increase, never go back to 0.
+_TIMESTAMP_MS = 0
+
 
 def _to_array(landmarks):
     """Landmark list -> (N, 3) float array, or None if missing."""
@@ -40,7 +44,9 @@ def extract_video(video_path, landmarker):
             break
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-        timestamp_ms = int(idx * 1000 / fps)
+        global _TIMESTAMP_MS
+        timestamp_ms = _TIMESTAMP_MS
+        _TIMESTAMP_MS += int(1000 / fps)
         result = landmarker.detect_for_video(mp_image, timestamp_ms)
         left = _to_array(result.left_hand_landmarks)
         right = _to_array(result.right_hand_landmarks)
