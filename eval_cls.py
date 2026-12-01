@@ -8,7 +8,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from model_cls import ISLGRUClassifier
-from train_cls import LandmarkDataset, collate_fn
+from train_cls import LandmarkDataset, collate as collate_fn
 import random
 from collections import defaultdict
 
@@ -47,7 +47,8 @@ def main():
         val_items += items[:n_val]
     print(f"val clips: {len(val_items)}")
 
-    val_ds = LandmarkDataset(val_items, gloss_to_idx)
+    val_items = [(path, gloss_to_idx[gloss]) for path, gloss in val_items]
+    val_ds = LandmarkDataset(val_items)
     val_loader = DataLoader(val_ds, batch_size=16, shuffle=False, collate_fn=collate_fn)
 
     model = ISLGRUClassifier(num_classes=len(glosses)).to(device)

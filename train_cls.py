@@ -1,7 +1,6 @@
 import argparse
 import json
 import random
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -11,95 +10,219 @@ from torch.utils.data import DataLoader, Dataset
 
 from model_cls import ISLGRUClassifier
 
+SEED = 42
+
+
+def load_dataset(data_dir):
+    root = Path(data_dir)
+    samples = []
+    glosses = set()
+    for npy_path in sorted(root.rglob("*.npy")):
+        if npy_path.name.endswith("_hands_present.npy"):
+            continue
+        gloss = npy_path.parent.name
+        if gloss.lower() == "extra":
+            continue
+        glosses.add(gloss)
+        samples.append((npy_path, gloss))
+    vocab = sorted(glosses)
+    gloss_to_idx = {g: i for i, g in enumerate(vocab)}
+    items = [(p, gloss_to_idx[g]) for p, g in samples]
+    return vocab, items
+
+
+def stratified_split(items, vocab, seed=SEED, val_fraction=0.2):
+    rng = random.Random(seed)
+    by_class = {i: [] for i in range(len(vocab))}
+    for item in items:
+        by_class[item[1]].append(item)
+    train, val = [], []
+    for idx, group in by_class.items():
+        rng.shuffle(group)
+        n_val = max(1, round(len(group) * val_fraction))
+        val.extend(group[:n_val])
+        train.extend(group[n_val:])
+    rng.shuffle(train)
+    rng.shuffle(val)
+    return train, val
+
+
+def team_split(items, vocab):
+    """Last clip of each gloss is team-val, the rest are train."""
+    gloss_to_idx = {g: i for i, g in enumerate(vocab)}
+    by_class = {i: [] for i in range(len(vocab))}
+    for path, gloss in items:
+        if gloss in gloss_to_idx:
+            by_class[gloss_to_idx[gloss]].append((path, gloss_to_idx[gloss]))
+    train, val = [], []
+    for idx, group in by_class.items():
+        group = sorted(group, key=lambda x: str(x[0]))
+        if len(group) >= 3:
+            val.append(group[-1])
+            train.extend(group[:-1])
+        else:
+            train.extend(group)
+    return train, val
+
+
+def _temporal_warp(arr, rng):
+    t = arr.shape[0]
+    if t < 8:
+        return arr
+    factor = rng.uniform(0.85, 1.2)
+    new_t = max(8, int(round(t * factor)))
+    idx = np.linspace(0, t - 1, new_t)
+    lo = np.floor(idx).astype(int)
+    hi = np.minimum(lo + 1, t - 1)
+    frac = (idx - lo)[:, None].astype(np.float32)
+    return (arr[lo] * (1 - frac) + arr[hi] * frac).astype(np.float32)
+
+
+def _frame_dropout(arr, rng):
+    if arr.shape[0] < 24:
+        return arr
+    keep = [i for i in range(arr.shape[0]) if rng.random() > 0.05]
+    if len(keep) < 20:
+        return arr
+    return arr[keep]
+
+
+def _mirror(arr):
+    out = arr.copy()
+    left = arr[:, 0:63].reshape(-1, 21, 3).copy()
+    right = arr[:, 63:126].reshape(-1, 21, 3).copy()
+    left[:, :, 0] *= -1
+    right[:, :, 0] *= -1
+    out[:, 0:63] = right.reshape(-1, 63)
+    out[:, 63:126] = left.reshape(-1, 63)
+    pose = arr[:, 126:153].reshape(-1, 9, 3).copy()
+    pose[:, :, 0] *= -1
+    for a, b in [(1, 2), (3, 4), (5, 6), (7, 8)]:
+        tmp = pose[:, a, :].copy()
+        pose[:, a, :] = pose[:, b, :]
+        pose[:, b, :] = tmp
+    out[:, 126:153] = pose.reshape(-1, 27)
+    return out
+
+
+def augment(arr, rng):
+    arr = arr.astype(np.float32)
+    arr = _temporal_warp(arr, rng)
+    arr = _frame_dropout(arr, rng)
+    out = arr.copy()
+    # Hand shape scale: simulate hand-size normalisation error.
+    for start in (0, 63):
+        block = out[:, start:start + 63]
+        present = np.linalg.norm(block, axis=1) > 0
+        scale = rng.uniform(0.92, 1.08)
+        block[present] = block[present] * scale
+        noise = np.random.normal(0, 0.01, block.shape).astype(np.float32)
+        block[present] = block[present] + noise[present]
+        out[:, start:start + 63] = block
+    # Pose: simulate sitting / camera-height shift.
+    pose = out[:, 126:153].reshape(-1, 9, 3)
+    pose[:, :, 1] *= rng.uniform(0.88, 1.12)
+    pose[:, :, 0] *= rng.uniform(0.94, 1.06)
+    dy = rng.uniform(-0.08, 0.08)
+    dx = rng.uniform(-0.05, 0.05)
+    for kp in (0, 1, 2, 5, 6, 7, 8):
+        pose[:, kp, 1] += dy
+    for kp in (5, 6, 7, 8):
+        pose[:, kp, 0] += dx
+    pose_noise = np.random.normal(0, 0.008, pose.shape).astype(np.float32)
+    pose = pose + pose_noise
+    out[:, 126:153] = pose.reshape(-1, 27)
+    if rng.random() < 0.5:
+        out = _mirror(out)
+    return out.astype(np.float32)
+
 
 class LandmarkDataset(Dataset):
-    def __init__(self, items, gloss_to_idx):
-        # items: list of (path, gloss)
+    def __init__(self, items, augment_data=False):
         self.items = items
-        self.gloss_to_idx = gloss_to_idx
+        self.augment_data = augment_data
+        self.rng = random.Random()
 
     def __len__(self):
         return len(self.items)
 
-    def __getitem__(self, i):
-        path, gloss = self.items[i]
+    def __getitem__(self, idx):
+        path, label = self.items[idx]
         arr = np.load(path).astype(np.float32)
-        return torch.from_numpy(arr), self.gloss_to_idx[gloss]
+        if self.augment_data:
+            arr = augment(arr, self.rng)
+        return torch.from_numpy(arr), label
 
 
-def collate_fn(batch):
-    xs, ys = zip(*batch)
-    lengths = torch.tensor([x.shape[0] for x in xs], dtype=torch.long)
-    x_padded = nn.utils.rnn.pad_sequence(xs, batch_first=True, padding_value=0.0)
-    y = torch.tensor(ys, dtype=torch.long)
-    return x_padded, lengths, y
+def collate(batch):
+    seqs, labels = zip(*batch)
+    lengths = torch.tensor([s.shape[0] for s in seqs], dtype=torch.long)
+    max_len = int(lengths.max().item())
+    padded = torch.zeros(len(seqs), max_len, seqs[0].shape[1], dtype=torch.float32)
+    for i, s in enumerate(seqs):
+        padded[i, :s.shape[0]] = s
+    return padded, lengths, torch.tensor(labels, dtype=torch.long)
 
 
-def evaluate(model, loader, criterion, device):
+def evaluate(model, loader, device):
     model.eval()
-    total_loss = 0.0
     correct = 0
     total = 0
+    loss_sum = 0.0
+    criterion = nn.CrossEntropyLoss()
     with torch.no_grad():
         for x, lengths, y in loader:
             x, lengths, y = x.to(device), lengths.to(device), y.to(device)
             logits = model(x, lengths)
-            loss = criterion(logits, y)
-            total_loss += loss.item() * len(y)
-            correct += (logits.argmax(1) == y).sum().item()
+            loss_sum += criterion(logits, y).item() * len(y)
+            correct += (logits.argmax(dim=1) == y).sum().item()
             total += len(y)
-    return total_loss / total, correct / total
+    model.train()
+    return correct / total, loss_sum / total
 
 
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--data-dir", required=True)
-    p.add_argument("--out", required=True)
-    p.add_argument("--epochs", type=int, default=100)
-    p.add_argument("--batch-size", type=int, default=16)
-    args = p.parse_args()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data-dir", required=True)
+    ap.add_argument("--extra-data-dir", default="")
+    ap.add_argument("--out", default="best_cls_aug.pt")
+    ap.add_argument("--epochs", type=int, default=150)
+    ap.add_argument("--batch-size", type=int, default=16)
+    args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"device: {device}")
 
-    # Build vocab from folder names, skip hands_present sidecars and Extra folders
-    files = []
-    for path in sorted(Path(args.data_dir).rglob("*.npy")):
-        if path.name.endswith("_hands_present.npy"):
-            continue
-        gloss = path.parent.name
-        if gloss.lower() == "extra":
-            continue
-        files.append((path, gloss))
+    vocab, items = load_dataset(args.data_dir)
+    print(f"glosses: {len(vocab)}")
+    train_items, val_items = stratified_split(items, vocab)
+    team_val_items = []
+    if args.extra_data_dir:
+        extra_vocab, extra_items_raw = load_dataset(args.extra_data_dir)
+        extra_raw = [(p, extra_vocab[i]) for p, i in extra_items_raw]
+        extra_train, team_val_items = team_split(extra_raw, vocab)
+        print(f"extra clips: {len(extra_raw)} (train {len(extra_train)}, team val {len(team_val_items)})")
+        train_items = train_items + extra_train
+    print(f"train clips: {len(train_items)}, val clips: {len(val_items)}")
 
-    glosses = sorted(set(g for _, g in files))
-    gloss_to_idx = {g: i for i, g in enumerate(glosses)}
-    print(f"glosses: {len(glosses)}  {glosses}")
+    train_ds = LandmarkDataset(train_items, augment_data=True)
+    val_ds = LandmarkDataset(val_items, augment_data=False)
+    train_loader = DataLoader(train_ds, batch_size=args.batch_size,
+                              shuffle=True, collate_fn=collate)
+    val_loader = DataLoader(val_ds, batch_size=args.batch_size,
+                            shuffle=False, collate_fn=collate)
+    team_loader = None
+    if team_val_items:
+        team_ds = LandmarkDataset(team_val_items, augment_data=False)
+        team_loader = DataLoader(team_ds, batch_size=args.batch_size,
+                                 shuffle=False, collate_fn=collate)
 
-    # Stratified split per gloss, 80% train / 20% val, seed 42
-    by_gloss = defaultdict(list)
-    for item in files:
-        by_gloss[item[1]].append(item)
-    rng = random.Random(42)
-    train_items, val_items = [], []
-    for gloss, items in by_gloss.items():
-        rng.shuffle(items)
-        n_val = max(1, int(round(len(items) * 0.2)))
-        val_items += items[:n_val]
-        train_items += items[n_val:]
-    print(f"train clips: {len(train_items)}  val clips: {len(val_items)}")
-
-    train_ds = LandmarkDataset(train_items, gloss_to_idx)
-    val_ds = LandmarkDataset(val_items, gloss_to_idx)
-    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, collate_fn=collate_fn)
-    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, collate_fn=collate_fn)
-
-    model = ISLGRUClassifier(num_classes=len(glosses)).to(device)
-    print(f"model outputs: {len(glosses)}")
-    criterion = nn.CrossEntropyLoss()
+    model = ISLGRUClassifier(num_classes=len(vocab)).to(device)
+    print(f"model outputs: {len(vocab)}")
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=1e-4)
+    criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
 
-    best_val_acc = -1.0
+    best_score = -1.0
     for epoch in range(1, args.epochs + 1):
         model.train()
         train_loss = 0.0
@@ -113,19 +236,26 @@ def main():
             loss.backward()
             optimizer.step()
             train_loss += loss.item() * len(y)
-            train_correct += (logits.argmax(1) == y).sum().item()
+            train_correct += (logits.argmax(dim=1) == y).sum().item()
             train_total += len(y)
-        train_loss /= train_total
-        train_acc = train_correct / train_total
-        val_loss, val_acc = evaluate(model, val_loader, criterion, device)
-        print(f"epoch {epoch}/{args.epochs}  train loss {train_loss:.4f}  train acc {train_acc:.3f}  val loss {val_loss:.4f}  val acc {val_acc:.3f}")
-        if val_acc > best_val_acc:
-            best_val_acc = val_acc
-            torch.save({"state_dict": model.state_dict(), "vocab": glosses, "num_classes": len(glosses)}, args.out)
-            Path(args.out + ".vocab.json").write_text(json.dumps(glosses))
-            print(f"  saved best to {args.out} (val acc {val_acc:.3f})")
-
-    print(f"done. best val acc {best_val_acc:.3f}, model {args.out}, vocab {args.out}.vocab.json")
+        val_acc, val_loss = evaluate(model, val_loader, device)
+        score = val_acc
+        team_text = ""
+        if team_loader is not None:
+            team_acc, _ = evaluate(model, team_loader, device)
+            score = (val_acc + team_acc) / 2
+            team_text = f" team_val_acc {team_acc:.3f}"
+        print(f"epoch {epoch}: train_loss {train_loss / train_total:.4f} "
+              f"train_acc {train_correct / train_total:.3f} "
+              f"val_loss {val_loss:.4f} val_acc {val_acc:.3f}{team_text}")
+        if score > best_score:
+            best_score = score
+            torch.save({"vocab": vocab, "state_dict": model.state_dict(),
+                        "val_acc": val_acc}, args.out)
+    print(f"best score: {best_score:.3f}")
+    print(f"saved {args.out}")
+    Path(args.out + ".vocab.json").write_text(json.dumps(vocab, indent=2))
+    print(f"saved {args.out}.vocab.json")
 
 
 if __name__ == "__main__":
