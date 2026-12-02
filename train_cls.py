@@ -48,14 +48,17 @@ def stratified_split(items, vocab, seed=SEED, val_fraction=0.2):
 
 
 def team_split(items, vocab):
-    """Last clip of each gloss is team-val, the rest are train."""
+    """Hold out the last clip of each signer per gloss as team-val."""
     gloss_to_idx = {g: i for i, g in enumerate(vocab)}
-    by_class = {i: [] for i in range(len(vocab))}
+    groups = {}
     for path, gloss in items:
-        if gloss in gloss_to_idx:
-            by_class[gloss_to_idx[gloss]].append((path, gloss_to_idx[gloss]))
+        if gloss not in gloss_to_idx:
+            continue
+        signer = Path(path).stem.split("_")[0]
+        key = (gloss_to_idx[gloss], signer)
+        groups.setdefault(key, []).append((path, gloss_to_idx[gloss]))
     train, val = [], []
-    for idx, group in by_class.items():
+    for group in groups.values():
         group = sorted(group, key=lambda x: str(x[0]))
         if len(group) >= 3:
             val.append(group[-1])
@@ -69,7 +72,7 @@ def _temporal_warp(arr, rng):
     t = arr.shape[0]
     if t < 8:
         return arr
-    factor = rng.uniform(0.85, 1.2)
+    factor = rng.uniform(0.7, 1.4)
     new_t = max(8, int(round(t * factor)))
     idx = np.linspace(0, t - 1, new_t)
     lo = np.floor(idx).astype(int)
@@ -109,6 +112,30 @@ def augment(arr, rng):
     arr = arr.astype(np.float32)
     arr = _temporal_warp(arr, rng)
     arr = _frame_dropout(arr, rng)
+    if arr.shape[0] > 24:
+        s = rng.randint(0, 4)
+        e = rng.randint(0, 4)
+        arr = arr[s:arr.shape[0] - e] if e > 0 else arr[s:]
+    # hand flicker: zero one hand block for a short run of frames
+    if arr.shape[0] > 20 and rng.random() < 0.5:
+        start = rng.choice((0, 63))
+        run = rng.randint(3, 8)
+        f0 = rng.randint(0, arr.shape[0] - run)
+        arr[f0:f0 + run, start:start + 63] = 0
+    # small 2D rotation (camera roll / hand tilt), zero blocks stay zero
+    ang = np.radians(rng.uniform(-10, 10))
+    ca, sa = np.cos(ang), np.sin(ang)
+
+    def _rot(block):
+        b = block.reshape(-1, 3).copy()
+        bx = b[:, 0] * ca - b[:, 1] * sa
+        by = b[:, 0] * sa + b[:, 1] * ca
+        b[:, 0], b[:, 1] = bx, by
+        return b.reshape(block.shape)
+
+    arr[:, 0:63] = _rot(arr[:, 0:63])
+    arr[:, 63:126] = _rot(arr[:, 63:126])
+    arr[:, 126:153] = _rot(arr[:, 126:153])
     out = arr.copy()
     # Hand shape scale: simulate hand-size normalisation error.
     for start in (0, 63):
@@ -202,7 +229,7 @@ def main():
         extra_raw = [(p, extra_vocab[i]) for p, i in extra_items_raw]
         extra_train, team_val_items = team_split(extra_raw, vocab)
         print(f"extra clips: {len(extra_raw)} (train {len(extra_train)}, team val {len(team_val_items)})")
-        train_items = train_items + extra_train
+        train_items = train_items + extra_train * 3
     print(f"train clips: {len(train_items)}, val clips: {len(val_items)}")
 
     train_ds = LandmarkDataset(train_items, augment_data=True)
@@ -234,6 +261,7 @@ def main():
             logits = model(x, lengths)
             loss = criterion(logits, y)
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
             train_loss += loss.item() * len(y)
             train_correct += (logits.argmax(dim=1) == y).sum().item()

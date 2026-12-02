@@ -3,9 +3,12 @@ __pycache__/
 *.pyc
 *.npy
 !confusion_matrix.npy
+!team-landmarks/**/*.npy
 *.pt
 !best_cls.pt
 !best_cls_aug.pt
+!best_cls_team_interim.pt
+!best_cls_final.pt
 *.task
 *.mp4
 .vscode/

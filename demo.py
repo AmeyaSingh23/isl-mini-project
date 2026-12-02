@@ -105,7 +105,7 @@ def main():
     record_dir = Path(args.record_dir) if args.record_dir else None
     prompts = []
     if record_dir is not None:
-        wanted = [w.strip().lower() for w in args.words.split(",") if w.strip(    )]
+        wanted = [w.strip().lower() for w in args.words.split(",") if w.strip()]
         record_vocab = [g for g in vocab if not wanted or any(w in g.lower() for w in wanted)]
         for gloss in record_vocab:
             for rep in range(1, args.reps + 1):
@@ -136,6 +136,8 @@ def main():
     still_count = 0
     moving_frames = 0
     prev_wrists = {}
+    last_hand = {0: None, 63: None}
+    hand_gap = {0: 0, 63: 0}
 
     def reset_segment():
         nonlocal signing, seg, seg_present, start_count
@@ -163,6 +165,9 @@ def main():
             if keep >= MIN_SEG_FRAMES:
                 frames = frames[:keep]
                 present_trimmed = present_trimmed[:keep]
+        elif reason == "hands out" and len(frames) > MIN_SEG_FRAMES + 5:
+            frames = frames[:-5]
+            present_trimmed = present_trimmed[:-5]
         if len(frames) >= MIN_SEG_FRAMES:
             top = _classify(model, vocab, device, frames)
             pred_text, pred_conf = top[0]
@@ -203,6 +208,13 @@ def main():
             right = _to_array(result.right_hand_landmarks)
             pose = _to_array(result.pose_landmarks)
             vec = build_vector(left, right, pose, state)
+            for start, hand in ((0, left), (63, right)):
+                if hand is not None:
+                    last_hand[start] = vec[start:start + 63].copy()
+                    hand_gap[start] = 0
+                elif last_hand[start] is not None and hand_gap[start] < 5:
+                    vec[start:start + 63] = last_hand[start]
+                    hand_gap[start] += 1
             hands_present = left is not None or right is not None
             motion, prev_wrists = _wrist_motion(left, right, prev_wrists)
 
