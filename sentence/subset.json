@@ -1,0 +1,245 @@
+{
+  "selected": [
+    "S051",
+    "S068",
+    "S022",
+    "S061",
+    "S073",
+    "S012",
+    "S087",
+    "S070",
+    "S017",
+    "S075"
+  ],
+  "rows": [
+    {
+      "sentence_id": "S051",
+      "english": "i enjoyed a lot",
+      "gloss_sequence": "I ENJOYED A LOT",
+      "usable_clips": 6,
+      "train_clips": 5,
+      "val_clips": 1,
+      "needs_review": "yes",
+      "review_reason": "rule-based differs: I ENJOYED LOT; gloss keeps function word(s): A"
+    },
+    {
+      "sentence_id": "S068",
+      "english": "serve the food",
+      "gloss_sequence": "SERVE FOOD",
+      "usable_clips": 7,
+      "train_clips": 6,
+      "val_clips": 1,
+      "needs_review": "no",
+      "review_reason": ""
+    },
+    {
+      "sentence_id": "S022",
+      "english": "he she is my friend",
+      "gloss_sequence": "HE SHE MY FRIEND",
+      "usable_clips": 5,
+      "train_clips": 4,
+      "val_clips": 1,
+      "needs_review": "no",
+      "review_reason": ""
+    },
+    {
+      "sentence_id": "S061",
+      "english": "let him take time",
+      "gloss_sequence": "LET HIM TAKE TIME",
+      "usable_clips": 5,
+      "train_clips": 4,
+      "val_clips": 1,
+      "needs_review": "no",
+      "review_reason": ""
+    },
+    {
+      "sentence_id": "S073",
+      "english": "thank you so much",
+      "gloss_sequence": "THANK YOU SO MUCH",
+      "usable_clips": 5,
+      "train_clips": 4,
+      "val_clips": 1,
+      "needs_review": "no",
+      "review_reason": ""
+    },
+    {
+      "sentence_id": "S012",
+      "english": "do not hurt me",
+      "gloss_sequence": "DO NOT HURT ME",
+      "usable_clips": 5,
+      "train_clips": 4,
+      "val_clips": 1,
+      "needs_review": "yes",
+      "review_reason": "token normalised DONOT->DO NOT; rule-based differs: HURT ME NOT"
+    },
+    {
+      "sentence_id": "S087",
+      "english": "what is your phone number",
+      "gloss_sequence": "WHAT YOUR PHONE NUMBER",
+      "usable_clips": 5,
+      "train_clips": 4,
+      "val_clips": 1,
+      "needs_review": "yes",
+      "review_reason": "rule-based differs: YOUR PHONE NUMBER WHAT"
+    },
+    {
+      "sentence_id": "S070",
+      "english": "speak softly",
+      "gloss_sequence": "SPEAK SOFTLY",
+      "usable_clips": 6,
+      "train_clips": 5,
+      "val_clips": 1,
+      "needs_review": "no",
+      "review_reason": ""
+    },
+    {
+      "sentence_id": "S017",
+      "english": "go and sleep",
+      "gloss_sequence": "GO SLEEP",
+      "usable_clips": 6,
+      "train_clips": 5,
+      "val_clips": 1,
+      "needs_review": "yes",
+      "review_reason": "rule-based differs: GO AND SLEEP"
+    },
+    {
+      "sentence_id": "S075",
+      "english": "This place is beautiful",
+      "gloss_sequence": "THIS PLACE BEAUTIFUL",
+      "usable_clips": 5,
+      "train_clips": 4,
+      "val_clips": 1,
+      "needs_review": "no",
+      "review_reason": ""
+    }
+  ],
+  "vocab": [
+    "A",
+    "BEAUTIFUL",
+    "DO",
+    "ENJOYED",
+    "FOOD",
+    "FRIEND",
+    "GO",
+    "HE",
+    "HIM",
+    "HURT",
+    "I",
+    "LET",
+    "LOT",
+    "ME",
+    "MUCH",
+    "MY",
+    "NOT",
+    "NUMBER",
+    "PHONE",
+    "PLACE",
+    "SERVE",
+    "SHE",
+    "SLEEP",
+    "SO",
+    "SOFTLY",
+    "SPEAK",
+    "TAKE",
+    "THANK",
+    "THIS",
+    "TIME",
+    "WHAT",
+    "YOU",
+    "YOUR"
+  ],
+  "audit": [
+    {
+      "pick": 1,
+      "sentence_id": "S051",
+      "clips": 6,
+      "new_glosses": 4,
+      "mean_jaccard": 0.0,
+      "needs_review": 1,
+      "score": 8.75
+    },
+    {
+      "pick": 2,
+      "sentence_id": "S068",
+      "clips": 7,
+      "new_glosses": 2,
+      "mean_jaccard": 0.0,
+      "needs_review": 0,
+      "score": 8.5
+    },
+    {
+      "pick": 3,
+      "sentence_id": "S022",
+      "clips": 5,
+      "new_glosses": 4,
+      "mean_jaccard": 0.0,
+      "needs_review": 0,
+      "score": 8.0
+    },
+    {
+      "pick": 4,
+      "sentence_id": "S061",
+      "clips": 5,
+      "new_glosses": 4,
+      "mean_jaccard": 0.0,
+      "needs_review": 0,
+      "score": 8.0
+    },
+    {
+      "pick": 5,
+      "sentence_id": "S073",
+      "clips": 5,
+      "new_glosses": 4,
+      "mean_jaccard": 0.0,
+      "needs_review": 0,
+      "score": 8.0
+    },
+    {
+      "pick": 6,
+      "sentence_id": "S012",
+      "clips": 5,
+      "new_glosses": 4,
+      "mean_jaccard": 0.0,
+      "needs_review": 1,
+      "score": 7.75
+    },
+    {
+      "pick": 7,
+      "sentence_id": "S087",
+      "clips": 5,
+      "new_glosses": 4,
+      "mean_jaccard": 0.0,
+      "needs_review": 1,
+      "score": 7.75
+    },
+    {
+      "pick": 8,
+      "sentence_id": "S070",
+      "clips": 6,
+      "new_glosses": 2,
+      "mean_jaccard": 0.0,
+      "needs_review": 0,
+      "score": 7.5
+    },
+    {
+      "pick": 9,
+      "sentence_id": "S017",
+      "clips": 6,
+      "new_glosses": 2,
+      "mean_jaccard": 0.0,
+      "needs_review": 1,
+      "score": 7.25
+    },
+    {
+      "pick": 10,
+      "sentence_id": "S075",
+      "clips": 5,
+      "new_glosses": 3,
+      "mean_jaccard": 0.0,
+      "needs_review": 0,
+      "score": 7.25
+    }
+  ],
+  "total_train": 45,
+  "total_val": 10
+}

@@ -1,0 +1,102 @@
+sentence_id,english,gloss_sequence,needs_review,review_reason
+S001,are you free today,YOU FREE TODAY,yes,rule-based differs: TODAY YOU FREE
+S002,are you hiding something,YOU HIDE SOMETHING,yes,rule-based differs: YOU HIDING SOMETHING
+S003,bring water for me,BRING WATER ME,yes,rule-based differs: BRING WATER FOR ME
+S004,can i help you,I HELP YOU,yes,rule-based differs: CAN I HELP YOU
+S005,can you repeat that please,YOU REPEAT PLEASE,yes,rule-based differs: CAN YOU REPEAT THAT PLEASE
+S006,comb your hair,COMB YOU HAIR,yes,rule-based differs: COMB YOUR HAIR
+S007,congratulations,CONGRATULATIONS,no,typo fixed CONGRATULATIIONS->CONGRATULATIONS
+S008,could you please talk slower,YOU PLEASE TALK SLOWER,yes,rule-based differs: COULD YOU PLEASE TALK SLOWER
+S009,do me a favour,DO ME FAVOUR,yes,rule-based differs: ME FAVOUR
+S010,do not abuse him,DO NOT ABUSE HIM,yes,token normalised DONOT->DO NOT; rule-based differs: ABUSE HIM NOT
+S011,do not be stubborn,DO NOT BE STUBBORN,yes,token normalised DONOT->DO NOT; rule-based differs: STUBBORN NOT
+S012,do not hurt me,DO NOT HURT ME,yes,token normalised DONOT->DO NOT; rule-based differs: HURT ME NOT
+S013,do not make me angry,DO NOT MAKE ME ANGRY,yes,rule-based differs: MAKE ME ANGRY NOT
+S014,do not take it to the heart,DO NOT TAKE IT HEART,yes,rule-based differs: TAKE IT HEART NOT
+S015,do not worry,DO NOT WORRY,yes,rule-based differs: WORRY NOT
+S016,do you need something,DO YOU NEED SOMETHING,yes,rule-based differs: YOU NEED SOMETHING
+S017,go and sleep,GO SLEEP,yes,rule-based differs: GO AND SLEEP
+S018,had your food,YOUR FOOD,no,
+S019,he came by train,HE CAME TRAIN,yes,rule-based differs: HE CAME BY TRAIN
+S020,He is going into the room,HE GO INTO ROOM,yes,rule-based differs: HE GOING INTO ROOM
+S021,he is on the way,HE ON WAY,no,
+S022,he she is my friend,HE SHE MY FRIEND,no,
+S023,he would be coming today,HE COMING TODAY,yes,rule-based differs: TODAY HE COMING
+S024,help me,HELP ME,no,
+S025,hi how are you,HI HOW YOU,yes,rule-based differs: HI YOU HOW
+S026,how are things,HOW THINGS,yes,rule-based differs: THINGS HOW
+S027,how can i help you,HOW I HELP YOU,yes,rule-based differs: CAN I HELP YOU HOW
+S028,how can i trust you,HOW I TRUST YOU,yes,rule-based differs: CAN I TRUST YOU HOW
+S029,how dare you,HOW DARE YOU,yes,rule-based differs: DARE YOU HOW
+S030,how old are you,HOW OLD YOU,yes,rule-based differs: OLD YOU HOW
+S031,i am (age),I AGE,no,token normalised (AGE)->AGE
+S032,i am afraid of that,I AFRAID THAT,yes,rule-based differs: I AFRAID OF THAT
+S033,i am crying,I CRY,yes,rule-based differs: I CRYING
+S034,i am feeling bored,I FEELING BORED,no,
+S035,i am feeling cold,I FEELING COLD,no,
+S036,i am fine. thank you sir,I FINE THANK YOU SIR,no,
+S037,i am hungry,I HUNGRY,no,
+S038,i am in dilemma what to do,I IN DILEMMA WHAT TO DO,yes,rule-based differs: I IN DILEMMA WHAT
+S039,i am not really sure,I NOT REALLY SURE,yes,rule-based differs: I REALLY SURE NOT
+S040,i am really grateful,I REALLY GRATEFUL,no,
+S041,i am sitting in the class,I SITTING IN THE CLASS,yes,rule-based differs: I SITTING IN CLASS; gloss keeps function word(s): THE
+S042,i am so sorry to hear that,I AM SO SORRY TO HEAR THAT,yes,rule-based differs: I SO SORRY HEAR THAT; gloss keeps function word(s): AM
+S043,i am suffering from fever,I SUFFERING FROM FEVER,no,
+S044,i am tired,I TIRED,no,
+S045,i am very happy,I VERY HAPPY,no,
+S046,i can not help you there,I NOT HELP YOU THERE,yes,rule-based differs: I CAN HELP YOU THERE NOT
+S047,i do not agree,I DO NOT AGREE,yes,token normalised DONOT->DO NOT; rule-based differs: I AGREE NOT
+S048,i do not like it,I DO NOT LIKE IT,yes,rule-based differs: I LIKE IT NOT
+S049,i do not mean it,I DO NOT MEAN IT,yes,rule-based differs: I MEAN IT NOT
+S050,i dont agree,I DO NOT AGREE,yes,token normalised DONT->DO NOT; rule-based differs: I DONT AGREE
+S051,i enjoyed a lot,I ENJOYED A LOT,yes,rule-based differs: I ENJOYED LOT; gloss keeps function word(s): A
+S052,i got hurt,I GOT HURT,no,
+S053,i like you i love you,I LIKE YOU I LOVE YOU,no,
+S054,i need water,I NEED WATER,no,
+S055,i promise,I PROMISE,no,
+S056,i really appreciate it,I REALLY APPRECIATE IT,no,
+S057,i somehow got to know about it,I SOMEHOW GOT KNOW ABOUT IT,no,
+S058,i was stopped by some one,I STOPPED BY SOMEONE,yes,rule-based differs: I STOPPED BY SOME ONE
+S059,it does not make any difference to me,IT DO NOT MAKE ANY DIFFERENCE TO ME,yes,rule-based differs: IT MAKE ANY DIFFERENCE ME NOT
+S060,it was nice chatting with you,IT NICE CHAT WITH YOU,yes,rule-based differs: IT NICE CHATTING WITH YOU
+S061,let him take time,LET HIM TAKE TIME,no,
+S062,my name is xxxxxxxx,MY NAME XXXXXXXX,no,XXXXXXXX is a name/number placeholder in the annotation
+S063,nice to meet you,NICE MEET YOU,no,
+S064,No need to worry dont worry,NO NEED WORRY DO NOT WORRY,yes,token normalised DONT->DO NOT; rule-based differs: NEED WORRY DONT WORRY NO
+S065,now onwards he will never hurt you,NOW ONWARDS HE NEVER HURT YOU,yes,rule-based differs: NOW ONWARDS HE HURT YOU NEVER
+S066,pour some more water into the glass,POUR SOME MORE WATER INTO THE GLASS,yes,rule-based differs: POUR SOME MORE WATER INTO GLASS; gloss keeps function word(s): THE
+S067,prepare the bed,PREPARE BED,no,
+S068,serve the food,SERVE FOOD,no,
+S069,shall we go outside,WE GO OUTSIDE,no,
+S070,speak softly,SPEAK SOFTLY,no,
+S071,take care of yourself,TAKE CARE OF YOURSELF,no,
+S072,tell me truth,TELL ME TRUTH,no,
+S073,thank you so much,THANK YOU SO MUCH,no,
+S074,that is so kind of you,THAT KIND YOU,yes,rule-based differs: THAT SO KIND OF YOU
+S075,This place is beautiful,THIS PLACE BEAUTIFUL,no,
+S076,try to understand,TRY TO UNDERSTAND,yes,rule-based differs: TRY UNDERSTAND
+S077,turn on light turn off light,TURN ON LIGHT TURN OFF LIGHT,no,
+S078,we are all with you,WE ALL WITH YOU,no,
+S079,wear the shirt,WEAR SHIRT,no,
+S080,what are you doing,WHAT YOU DO,yes,rule-based differs: YOU DOING WHAT
+S081,what did you tell him,WHAT YOU TELL HIM,yes,rule-based differs: YOU TELL HIM WHAT
+S082,what do you do,WHAT YOU DO,yes,rule-based differs: YOU WHAT
+S083,what do you think,WHAT DO YOU THINK,yes,rule-based differs: YOU THINK WHAT
+S084,what do you want to become,WHAT DO YOU WANT BECOME,yes,rule-based differs: YOU WANT BECOME WHAT
+S085,what happened,WHAT HAPPENED,yes,rule-based differs: HAPPENED WHAT
+S086,what have you planned for your career,WHAT HAVE YOU PLAN YOUR CAREER,yes,rule-based differs: YOU PLANNED FOR YOUR CAREER WHAT
+S087,what is your phone number,WHAT YOUR PHONE NUMBER,yes,rule-based differs: YOUR PHONE NUMBER WHAT
+S088,what you want,WHAT YOU WANT,yes,rule-based differs: YOU WANT WHAT
+S089,when will the train leave,WHEN TRAIN LEAVE,yes,rule-based differs: TRAIN LEAVE WHEN
+S090,where are you from,WHERE YOU FROM,yes,rule-based differs: YOU FROM WHERE
+S091,which college school are you from,WHICH COLLEGE SCHOOL YOU FROM,yes,rule-based differs: COLLEGE SCHOOL YOU FROM WHICH
+S092,who are you,WHO YOU,yes,rule-based differs: YOU WHO
+S093,why are you angry,WHY YOU ANGRY,yes,rule-based differs: YOU ANGRY WHY
+S094,why are you crying,WHY YOU CRY,yes,rule-based differs: YOU CRYING WHY
+S095,why are you disappointed,WHY YOU DISAPPOINTED,yes,rule-based differs: YOU DISAPPOINTED WHY
+S096,you are bad,YOU BAD,no,
+S097,you are good,YOU GOOD,no,
+S098,you are welcome,YOU WELCOME,no,
+S099,you can do it,YOU DO IT,yes,rule-based differs: YOU CAN IT
+S100,"you do anything, i do not care",YOU DO ANYTHING I DO NOT CARE,yes,rule-based differs: YOU ANYTHING I CARE NOT
+S101,"you need a medicine, take this one",YOU NEED A MEDICINE TAKE THIS ONE,yes,rule-based differs: YOU NEED MEDICINE TAKE THIS ONE; gloss keeps function word(s): A
